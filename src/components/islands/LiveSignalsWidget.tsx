@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { fetchPublicContentFeeds } from "@/lib/feed-sources";
+import { fetchPublicContentFeeds, selectSignalItems } from "@/lib/feed-sources";
 import type { FeedProcessedItem, FeedRawItem } from "@/lib/feed-types";
 import { UniversalAI } from "@/lib/universal-ai";
 
@@ -15,8 +15,9 @@ type CachePayload = {
   items: FeedProcessedItem[];
 };
 
-const CACHE_KEY = "harder:hybrid-feed-cache:v4";
+const CACHE_KEY = "harder:hybrid-feed-cache:v5";
 const CACHE_TTL_MS = 60 * 60 * 1000;
+const CACHE_TTL_WITHOUT_RELEASES_MS = 5 * 60 * 1000;
 const CACHE_POOL_SIZE = 12;
 
 function readCache(): CachePayload | null {
@@ -85,8 +86,11 @@ export default function LiveSignalsWidget({ maxItems = 10, workerBaseUrl = "" }:
 
     async function run() {
       const cached = readCache();
-      if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-        setItems(cached.items.slice(0, maxItems));
+      const cacheTtl = cached?.items.some((item) => item.kind === "github-release")
+        ? CACHE_TTL_MS
+        : CACHE_TTL_WITHOUT_RELEASES_MS;
+      if (cached && Date.now() - cached.timestamp < cacheTtl) {
+        setItems(selectSignalItems(cached.items, maxItems));
         setState("ready");
         return;
       }
@@ -95,8 +99,7 @@ export default function LiveSignalsWidget({ maxItems = 10, workerBaseUrl = "" }:
       setErrorText("");
       try {
         const poolSize = Math.max(maxItems + 4, CACHE_POOL_SIZE);
-        const raw = await fetchPublicContentFeeds({ workerBaseUrl, maxItems: poolSize });
-        const selected = raw.slice(0, poolSize);
+        const selected = await fetchPublicContentFeeds({ workerBaseUrl, maxItems: poolSize });
         if (!alive) return;
 
         setState("processing");
@@ -107,18 +110,24 @@ export default function LiveSignalsWidget({ maxItems = 10, workerBaseUrl = "" }:
           : "";
         const ai = new UniversalAI({ workerEndpoint: summarizeEndpoint });
         const partialItems: FeedProcessedItem[] = [];
-        const processed = await processWithConcurrency(selected, ai, (count) => {
-          if (!alive) return;
-          setProgress((prev) => ({ ...prev, complete: count }));
-        }, (item) => {
-          if (!alive) return;
-          partialItems.push(item);
-          const partialSorted = [...partialItems].sort(
-            (a, b) =>
-              Date.parse(b.publishedAt || b.processedAt) - Date.parse(a.publishedAt || a.processedAt)
-          );
-          setItems(partialSorted.slice(0, maxItems));
-        });
+        const processed = await processWithConcurrency(
+          selected,
+          ai,
+          (count) => {
+            if (!alive) return;
+            setProgress((prev) => ({ ...prev, complete: count }));
+          },
+          (item) => {
+            if (!alive) return;
+            partialItems.push(item);
+            const partialSorted = [...partialItems].sort(
+              (a, b) =>
+                Date.parse(b.publishedAt || b.processedAt) -
+                Date.parse(a.publishedAt || a.processedAt)
+            );
+            setItems(selectSignalItems(partialSorted, maxItems));
+          }
+        );
         if (!alive) return;
 
         const sorted = processed.sort(
@@ -126,7 +135,7 @@ export default function LiveSignalsWidget({ maxItems = 10, workerBaseUrl = "" }:
             Date.parse(b.publishedAt || b.processedAt) - Date.parse(a.publishedAt || a.processedAt)
         );
         writeCache(sorted);
-        setItems(sorted.slice(0, maxItems));
+        setItems(selectSignalItems(sorted, maxItems));
         setState("ready");
       } catch (error) {
         if (!alive) return;
@@ -192,7 +201,7 @@ export default function LiveSignalsWidget({ maxItems = 10, workerBaseUrl = "" }:
               </div>
               <p>
                 <a class="inline-link" href={item.url} target="_blank" rel="noreferrer noopener">
-                  Read full post
+                  {item.kind === "github-release" ? "View GitHub release" : "Read full post"}
                 </a>
               </p>
               {item.provider === "fallback" && (

@@ -8,7 +8,6 @@ import { openSourceProjects } from "@/content/open-source";
       <p class="eyebrow">{project.category}</p>
       <h3>{project.name}</h3>
       <p class="summary">{project.summary}</p>
-      <p class="credit">Maintained by {project.maintainer}</p>
       <div class="source-links">
         <a class="inline-link" href={project.action.url}>
           {project.action.label} <span aria-hidden="true">↗</span>
@@ -55,12 +54,8 @@ import { openSourceProjects } from "@/content/open-source";
   .source-card .summary {
     flex: 1;
   }
-  .source-card .credit,
   .source-links {
     font-size: 0.85rem;
-  }
-  .source-card .credit {
-    color: var(--text-muted);
   }
   .source-links {
     display: flex;

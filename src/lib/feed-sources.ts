@@ -271,6 +271,13 @@ async function fetchRssFallback(): Promise<FeedRawItem[]> {
   return rows.flat();
 }
 
+export function selectSignalItems<T extends FeedRawItem>(sortedItems: T[], maxItems: number): T[] {
+  // Keep recent GitHub releases visible even when news feeds publish more often.
+  const releases = sortedItems.filter((item) => item.kind === "github-release").slice(0, 2);
+  const remaining = sortedItems.filter((item) => !releases.includes(item));
+  return [...releases, ...remaining].slice(0, maxItems);
+}
+
 function normalizeAndSort(items: FeedRawItem[], maxItems: number): FeedRawItem[] {
   const deduped = new Map<string, FeedRawItem>();
   for (const item of items) {
@@ -289,11 +296,13 @@ function normalizeAndSort(items: FeedRawItem[], maxItems: number): FeedRawItem[]
     }
   }
 
-  return Array.from(deduped.values())
+  const sorted = Array.from(deduped.values())
     .filter((item) => item.title && item.url)
     .filter((item) => isRelevantItem(item))
-    .sort((a, b) => Date.parse(b.publishedAt || "") - Date.parse(a.publishedAt || ""))
-    .slice(0, maxItems);
+    .sort(
+      (a, b) => (Date.parse(b.publishedAt || "") || 0) - (Date.parse(a.publishedAt || "") || 0)
+    );
+  return selectSignalItems(sorted, maxItems);
 }
 
 function isRelevantItem(item: FeedRawItem): boolean {

@@ -434,85 +434,88 @@ async function runWithModelFallback(
   throw lastError ?? new Error("No Workers AI model produced a response");
 }
 
-async function fetchGithubReleases(repos: string[], env: Env): Promise<RawFeedItem[]> {
-  if (env.GITHUB_TOKEN) {
-    const aliases = repos
-      .map((repo, index) => {
-        const [owner, name] = repo.split("/");
-        return `r${index}: repository(owner: "${owner}", name: "${name}") { releases(first: 1, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { name tagName description publishedAt url } } }`;
-      })
-      .join("\n");
-    const query = `query FeedReleases { ${aliases} }`;
+async function fetchGithubGraphql(
+  repos: string[],
+  token: string
+): Promise<Map<string, RawFeedItem>> {
+  const releases = new Map<string, RawFeedItem>();
+  const aliases = repos
+    .map((repo, index) => {
+      const [owner, name] = repo.split("/");
+      return `r${index}: repository(owner: "${owner}", name: "${name}") { isPrivate releases(first: 1, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { name tagName description publishedAt url } } }`;
+    })
+    .join("\n");
 
+  try {
     const response = await fetchWithBackoff("https://api.github.com/graphql", {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${env.GITHUB_TOKEN}`
+        "user-agent": "Harder-Labs-Signals",
+        authorization: `Bearer ${token}`
       },
-      body: JSON.stringify({ query })
+      body: JSON.stringify({ query: `query FeedReleases { ${aliases} }` })
     });
+    if (!response.ok) return releases;
 
-    if (response.ok) {
-      const data = (await response.json()) as {
-        data?: Record<string, { releases?: { nodes?: Array<Record<string, string | null>> } }>;
-      };
-
-      if (data.data) {
-        const parsed = repos
-          .map((repo, index) => {
-            const releaseNode = data.data?.[`r${index}`]?.releases?.nodes?.[0];
-            if (!releaseNode) return null;
-            const title = `${repo}: ${releaseNode.name || releaseNode.tagName || "release"}`;
-            return {
-              id: `gh-graphql-${repo}`,
-              title,
-              content: String(releaseNode.description || releaseNode.tagName || ""),
-              url: String(releaseNode.url || `https://github.com/${repo}`),
-              source: `github.com/${repo}`,
-              publishedAt: String(releaseNode.publishedAt || ""),
-              kind: "github-release" as const
-            };
-          })
-          .filter(Boolean) as RawFeedItem[];
-        if (parsed.length > 0) {
-          return parsed;
-        }
-      }
+    const data = (await response.json()) as {
+      data?: Record<
+        string,
+        { isPrivate?: boolean; releases?: { nodes?: Array<Record<string, string | null>> } }
+      >;
+    };
+    for (const [index, repo] of repos.entries()) {
+      const repository = data.data?.[`r${index}`];
+      if (repository?.isPrivate !== false) continue;
+      const node = repository.releases?.nodes?.[0];
+      if (!node?.url) continue;
+      releases.set(repo, {
+        id: node.url,
+        title: `${repo}: ${node.name || node.tagName || "release"}`,
+        content: String(node.description || node.tagName || ""),
+        url: node.url,
+        source: `github.com/${repo}`,
+        publishedAt: node.publishedAt ?? undefined,
+        kind: "github-release"
+      });
     }
+  } catch {
+    // Public feeds can still supply releases if the authenticated request fails.
   }
+  return releases;
+}
 
+async function fetchGithubReleases(repos: string[], env: Env): Promise<RawFeedItem[]> {
+  const graphql = env.GITHUB_TOKEN
+    ? await fetchGithubGraphql(repos, env.GITHUB_TOKEN)
+    : new Map<string, RawFeedItem>();
   const rows = await Promise.all(
-    repos.map(async (repo) => {
+    repos.map(async (repo): Promise<RawFeedItem | null> => {
+      const release = graphql.get(repo);
+      if (release) return release;
+
+      // GitHub publishes a public Atom feed for each repository's releases.
+      const feedUrl = `https://github.com/${repo}/releases.atom`;
       try {
-        const url = `https://api.github.com/repos/${repo}/releases?per_page=1`;
-        const record = await fetchUpstreamWithConditional(url, env);
-        const releases = JSON.parse(record.body) as Array<{
-          id: number;
-          name: string | null;
-          tag_name: string;
-          html_url: string;
-          body: string | null;
-          published_at: string;
-        }>;
-        const release = releases[0];
-        if (!release) return null;
+        const record = await fetchUpstreamWithConditional(feedUrl, env);
+        const releasePrefix = `https://github.com/${repo}/releases/tag/`.toLowerCase();
+        const entry = parseXmlItems(record.body, feedUrl).find((item) =>
+          item.url.toLowerCase().startsWith(releasePrefix)
+        );
+        if (!entry) return null;
         return {
-          id: `gh-rest-${repo}-${release.id}`,
-          title: `${repo}: ${release.name || release.tag_name}`,
-          content: release.body || release.tag_name,
-          url: release.html_url,
+          ...entry,
+          id: entry.url,
+          title: `${repo}: ${entry.title}`,
           source: `github.com/${repo}`,
-          publishedAt: release.published_at,
-          kind: "github-release" as const
+          kind: "github-release"
         };
       } catch {
         return null;
       }
     })
   );
-
-  return rows.filter(Boolean) as RawFeedItem[];
+  return rows.filter((row) => row !== null);
 }
 
 async function fetchRssFeeds(
@@ -540,7 +543,7 @@ async function cacheEndpointJson(
   env: Env,
   ctx: ExecutionContext,
   keySuffix: string,
-  build: () => Promise<unknown>
+  build: () => Promise<{ items: RawFeedItem[] }>
 ): Promise<Response> {
   const cache = caches.default;
   const cacheKey = new Request(`${new URL(request.url).origin}/__cache__/${keySuffix}`, {
@@ -550,6 +553,9 @@ async function cacheEndpointJson(
   if (cached) return withCors(request, env, cached);
 
   const payload = await build();
+  if (payload.items.length === 0) {
+    return jsonResponse(request, env, payload, { headers: { "cache-control": "no-store" } });
+  }
   const response = jsonResponse(request, env, payload, {
     headers: { "cache-control": `public, s-maxage=${CACHE_TTL_SECONDS}` }
   });
@@ -647,7 +653,7 @@ async function handleGithubReleases(
     .filter(isValidGithubRepo)
     .slice(0, 10);
   const repos = candidateRepos.length > 0 ? candidateRepos : DEFAULT_GITHUB_REPOS;
-  const cacheKey = `gh:${repos.join("|")}`;
+  const cacheKey = `gh:v2:${repos.join("|")}`;
 
   return cacheEndpointJson(request, env, ctx, cacheKey, async () => {
     const items = await fetchGithubReleases(repos, env);
