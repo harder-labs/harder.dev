@@ -88,7 +88,7 @@ Caching layers:
 
 ## Local development
 
-Node 22.12+ is required.
+Node.js 22.23.4 or later is required. GitHub Actions builds and deploys with Node.js 24.
 
 Install and run the site:
 
