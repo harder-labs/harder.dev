@@ -10,7 +10,7 @@ The frontend tries local/browser AI first, then falls back to this Worker for su
 This Worker provides:
 
 - `POST /summarize` (Workers AI)
-- `GET /github-releases` (GitHub releases feed, GraphQL when token exists, REST fallback)
+- `GET /github-releases` (GitHub releases feed, with optional authenticated GraphQL and public Atom feeds for the remaining repositories)
 - `GET /rss-feed` (RSS/Atom feed aggregation)
 - `GET /proxy` (generic HTTPS feed proxy)
 
