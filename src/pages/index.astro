@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import GlowButton from "@/components/GlowButton.astro";
+import OpenSourceGrid from "@/components/OpenSourceGrid.astro";
 import LiveSignalsWidget from "@/components/islands/LiveSignalsWidget";
 import { getCollection } from "astro:content";
 const workerBaseUrl = import.meta.env.PUBLIC_AI_WORKER_URL || "";
@@ -20,13 +21,13 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
           for <span>what's next.</span>
         </h1>
         <p class="hero-subtitle">
-          Harder Labs is an Austin product studio building and operating e-commerce brands,
-          community platforms, and software. We turn curious ideas into useful products.
+          Harder Labs is an independent studio in Austin, Texas. We build open source tools for
+          developers and everyday use, and we run small commerce and community projects.
         </p>
         <div class="hero-actions">
-          <GlowButton href="/projects">Explore our work</GlowButton>
-          <GlowButton href="/about" variant="ghost">
-            Meet the lab
+          <GlowButton href="/open-source">Explore open source</GlowButton>
+          <GlowButton href="/projects" variant="ghost">
+            Browse ventures
           </GlowButton>
         </div>
       </div>
@@ -66,8 +67,22 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
     </div>
     <div class="container hero-meta">
       <span>BASED IN AUSTIN, TX</span>
-      <span>ENGINEERING × COMMERCE × COMMUNITY</span>
+      <span>OPEN SOURCE × COMMERCE × COMMUNITY</span>
       <span>SCROLL TO EXPLORE ↓</span>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="open-source-heading">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" id="open-source-heading">
+          Open source projects
+        </h2>
+        <GlowButton href="/open-source" variant="ghost">
+          View all open source
+        </GlowButton>
+      </div>
+      <OpenSourceGrid />
     </div>
   </section>
 
@@ -81,9 +96,8 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
           <span>Run in the real world.</span>
         </h2>
         <p class="section-subtitle">
-          We are an engineering-led venture lab. Our work spans online stores, community platforms,
-          and software experiments. The method stays grounded: understand the need, build
-          thoughtfully, launch, and keep improving.
+          We publish software, run online stores, and build tools for local communities. Each
+          project starts with a specific need and gets better as people use it.
         </p>
       </div>
     </div>
@@ -93,17 +107,16 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
     <div class="container">
       <div class="section-header">
         <div>
-          <p class="eyebrow">02 / Selected work</p>
-          <h2 class="section-title">Ideas out in the wild.</h2>
+          <h2 class="section-title">Selected ventures</h2>
         </div>
         <GlowButton href="/projects" variant="ghost">
-          All projects
+          All ventures
         </GlowButton>
       </div>
       <div class="project-preview-grid">
-        {projects.slice(0, 3).map((project, index) => (
+        {projects.slice(0, 3).map((project) => (
           <a class="preview-card" href={project.data.url} target="_blank" rel="noreferrer noopener">
-            <span class="preview-index">0{index + 1} / VENTURE</span>
+            {project.data.comingSoon && <span class="preview-index">Coming soon</span>}
             <div>
               <h3>
                 {project.data.name} <span aria-hidden="true">↗</span>
@@ -153,7 +166,8 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
           <p class="eyebrow">04 / Signals from the field</p>
           <h2 class="section-title">What we're watching.</h2>
           <p class="section-subtitle">
-            A curated feed of engineering and AI releases, distilled into notes you can use.
+            Field notes from Harder Labs and an automated reading list of engineering and AI
+            releases.
           </p>
         </div>
         <GlowButton href="/signals" variant="ghost">
@@ -413,6 +427,9 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
   .preview-card:hover {
     background: #dce9bf;
     color: #18231b;
+  }
+  .preview-card > div {
+    margin-top: auto;
   }
   .preview-index {
     font:

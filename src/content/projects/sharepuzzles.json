@@ -2,8 +2,9 @@
   "name": "SharePuzzles",
   "url": "https://sharepuzzles.com",
   "order": 2,
-  "summary": "A community puzzle exchange platform that helps people share puzzles and discover new ones.",
+  "summary": "A puzzle exchange network in development for finding nearby swaps and sharing finished puzzles.",
+  "comingSoon": true,
   "details": [
-    "By combining a real-time exchange map with a peer-to-peer trade engine and AI-powered wish-list alerts, the platform bridges neighborhood porch swaps with a worldwide digital inventory to power a global circular puzzle economy."
+    "The first phase focuses on mapping local exchanges and check-ins. Remote trades and wish-list alerts are planned for later."
   ]
 }
