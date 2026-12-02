@@ -32,16 +32,20 @@ const visuals: Record<string, { src: ImageMetadata; alt: string; logo?: boolean 
 ---
 
 <BaseLayout
-  title="Projects & Ventures | Harder Labs"
-  description="Explore the e-commerce brands, community platforms, and software ventures built and operated by Harder Labs."
+  title="Commerce & Community Ventures | Harder Labs"
+  description="Explore the Harder Labs ventures Hill Country Gear, SharePuzzles, Stellar Arcade, and Austin Puzzle Exchange."
 >
   <section class="page-hero">
     <div class="container">
       <p class="muted">01 / Our work</p>
-      <h1 class="hero-title">Things we've put into the world.</h1>
+      <h1 class="hero-title">Our ventures</h1>
       <p class="hero-subtitle">
-        Explore the brands and community platforms we build and operate. Each venture starts with a
-        specific need and grows through real-world feedback.
+        Explore our commerce brands and community projects, from Texas Hill Country guides to
+        neighborhood puzzle exchanges. Find our software on the
+        <a class="inline-link" href="/open-source">
+          Open Source page
+        </a>
+        .
       </p>
     </div>
   </section>
@@ -51,15 +55,22 @@ const visuals: Record<string, { src: ImageMetadata; alt: string; logo?: boolean 
         <article class="project-row">
           <div class="project-number">0{index + 1} / VENTURE</div>
           <div class="project-main">
-            <p class="eyebrow">Built &amp; operated by Harder Labs</p>
+            {project.data.comingSoon && <p class="eyebrow">Coming soon</p>}
             <h2>{project.data.name}</h2>
             <p>{project.data.summary}</p>
             <p>{project.data.details[0]}</p>
             <a href={project.data.url} target="_blank" rel="noreferrer noopener">
-              Visit project <span aria-hidden="true">↗</span>
+              {project.data.comingSoon ? "Visit preview" : "Visit project"}
+              <span aria-hidden="true">↗</span>
             </a>
           </div>
-          <div class:list={["project-visual", { "project-visual--logo": visuals[project.id]?.logo }, `project-visual--${project.id}`]}>
+          <div
+            class:list={[
+              "project-visual",
+              { "project-visual--logo": visuals[project.id]?.logo },
+              `project-visual--${project.id}`
+            ]}
+          >
             {visuals[project.id] ? (
               <Image
                 src={visuals[project.id].src}
@@ -129,8 +140,7 @@ const visuals: Record<string, { src: ImageMetadata; alt: string; logo?: boolean 
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition:
-      transform 0.3s;
+    transition: transform 0.3s;
   }
   .project-row:hover img {
     transform: scale(1.025);

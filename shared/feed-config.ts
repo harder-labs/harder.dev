@@ -1,7 +1,6 @@
 export const FEED_CONFIG = {
   githubRepos: [
-    "microsoft/autogen",
-    "microsoft/semantic-kernel",
+    "microsoft/agent-framework",
     "vercel/ai",
     "vllm-project/vllm",
     "modelcontextprotocol/servers",

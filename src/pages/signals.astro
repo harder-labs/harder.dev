@@ -6,29 +6,96 @@ const workerBaseUrl = import.meta.env.PUBLIC_AI_WORKER_URL || "";
 
 <BaseLayout
   title="AI & Engineering Signals | Harder Labs"
-  description="Read curated AI and engineering release summaries, with practical notes on why each update matters."
+  description="Read Harder Labs field notes on AI agent skills, Windows package management, and private web apps, plus an automated feed of engineering releases."
 >
   <section class="page-hero">
     <div class="container">
       <p class="muted">03 / Signals</p>
       <h1 class="hero-title">The useful stuff, distilled.</h1>
       <p class="hero-subtitle">
-        A live reading list of engineering and AI releases, with short summaries and notes on why
-        each one matters.
+        Field notes from the tools we build, followed by a live reading list of engineering and AI
+        releases.
       </p>
     </div>
   </section>
-  <section class="section">
+  <section class="section" aria-labelledby="field-notes">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="field-notes">
+            Field notes
+          </h2>
+          <p class="section-subtitle">By Harder Labs</p>
+        </div>
+      </div>
+      <div class="notes-grid">
+        <article>
+          <h3>Review a skill update across agents</h3>
+          <p>
+            In SkillView, open Installed and select a specific copy of a skill. Check for updates,
+            then open the saved review to see the source changes and which agents use that copy
+            before you apply the update.
+          </p>
+          <a
+            class="inline-link"
+            href="https://github.com/harder/gh-skillview/blob/main/docs/saved-updates.md"
+          >
+            Read the SkillView update guide
+          </a>
+        </article>
+        <article>
+          <h3>What the WinGet COM API adds</h3>
+          <p>
+            Scout's portable ZIP uses the Windows Package Manager COM API for more detailed package
+            information, installer previews, and live progress. If COM is unavailable, Scout shows
+            that it switched to the command line backend.
+          </p>
+          <a
+            class="inline-link"
+            href="https://github.com/harder/wingetscout/blob/main/docs/architecture.md"
+          >
+            See how Scout's backends work
+          </a>
+        </article>
+        <article>
+          <h3>Self-host a private countdown calendar</h3>
+          <p>
+            DayDropCal's public demo uses fictional content. A family calendar runs in your own
+            Azure account with private storage and email sign-in. Before sending invitations, test
+            email delivery and notifications on the devices your family will use.
+          </p>
+          <a class="inline-link" href="https://daydropcal.com/setup">
+            Read the DayDropCal setup guide
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="release-feed">
     <div class="container">
       <div class="signal-heading">
-        <p class="eyebrow">Latest from trusted sources</p>
-        <p>Updated from selected product, platform, and open source feeds.</p>
+        <h2 class="section-title" id="release-feed">
+          Automated release feed
+        </h2>
+        <p>Summaries are generated automatically. Each entry links to its original source.</p>
       </div>
       <LiveSignalsWidget client:visible maxItems={10} workerBaseUrl={workerBaseUrl} />
     </div>
   </section>
 </BaseLayout>
 <style>
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .notes-grid article {
+    border-top: 1px solid var(--accent-secondary);
+    padding-top: 1.25rem;
+  }
+  .notes-grid p {
+    margin: 0.8rem 0;
+  }
   .signal-heading {
     display: flex;
     justify-content: space-between;
@@ -41,5 +108,10 @@ const workerBaseUrl = import.meta.env.PUBLIC_AI_WORKER_URL || "";
   }
   .signal-heading p:last-child {
     font-size: 0.85rem;
+  }
+  @media (max-width: 800px) {
+    .notes-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

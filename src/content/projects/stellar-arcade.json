@@ -2,8 +2,7 @@
   "name": "Stellar Arcade",
   "url": "https://stellararcade.com",
   "order": 3,
-  "summary": "A marketplace for retro electronics, sci-fi and fantasy collectibles, and trading card games.",
-  "details": [
-    "Explore our curated marketplace, discover rare finds, and dive into expert knowledge shared on our blog."
-  ]
+  "summary": "A forthcoming collector shop for retro consoles, trading cards, vintage tabletop games, and sci-fi collectibles.",
+  "comingSoon": true,
+  "details": ["Preview the planned catalog and find out how to follow the launch."]
 }

@@ -1,0 +1,83 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import OpenSourceGrid from "@/components/OpenSourceGrid.astro";
+---
+
+<BaseLayout
+  title="Open Source Projects & Developer Tools | Harder Labs"
+  description="Explore DayDropCal, SkillView for GitHub CLI, Scout for WinGet, and upstream open source contributions by Harder Labs and founder Kevin Harder."
+>
+  <section class="page-hero">
+    <div class="container">
+      <h1 class="hero-title">Open source</h1>
+      <p class="hero-subtitle">
+        Developer tools and apps from Harder Labs and founder Kevin Harder. Try a project, read the
+        source, or see what went into building it.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="featured-projects">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" id="featured-projects">
+          Featured projects
+        </h2>
+      </div>
+      <OpenSourceGrid />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="upstream">
+    <div class="container upstream-grid">
+      <div>
+        <h2 class="section-title" id="upstream">
+          Upstream contributions
+        </h2>
+        <p class="section-subtitle">
+          Kevin contributes fixes to Terminal.Gui, the .NET terminal UI library used by SkillView
+          and Scout for WinGet.
+        </p>
+      </div>
+      <ul class="upstream-links">
+        <li>
+          <a class="inline-link" href="https://github.com/tui-cs/Terminal.Gui/pull/5734">
+            Preserve inline output during terminal resize
+          </a>
+          <p>Keep output readable when the terminal window changes size.</p>
+        </li>
+        <li>
+          <a class="inline-link" href="https://github.com/tui-cs/Terminal.Gui/pull/5737">
+            Fix Markdown rendering and test Native AOT
+          </a>
+          <p>Verify that the Markdown example runs when compiled to a native executable.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .upstream-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: clamp(1.5rem, 5vw, 4rem);
+  }
+  .upstream-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .upstream-links li {
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+  .upstream-links p {
+    margin-top: 0.35rem;
+  }
+  @media (max-width: 800px) {
+    .upstream-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
