@@ -1,0 +1,35 @@
+name: Merge approved Dependabot patches
+
+on:
+  workflow_run:
+    workflows: ["Pull request CI"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # workflow_run's github.sha is on the trusted default branch.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Merge only an allowlisted formatter patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_HEAD: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: python3 scripts/merge_dependabot.py
