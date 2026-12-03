@@ -58,3 +58,43 @@ jobs:
           api_location: ""
           output_location: ""
           skip_app_build: true
+
+  smoke-test:
+    name: Verify production site and Signals
+    needs: build_and_deploy_job
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Wait for the Worker deployment for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..30}; do
+            state=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-worker.yml \
+              --branch main --commit "$GITHUB_SHA" --limit 1 --json status,conclusion \
+              --jq '.[0] | if .status == "completed" then .conclusion else "pending" end')
+            case "$state" in
+              success) exit 0 ;;
+              pending|"") sleep 10 ;;
+              *) echo "::error::Cloudflare deployment ended with $state"; exit 1 ;;
+            esac
+          done
+          echo "::error::No successful Cloudflare deployment for $GITHUB_SHA within five minutes"
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Open the deployed site and verify live releases
+        env:
+          PUBLIC_AI_WORKER_URL: ${{ vars.PUBLIC_AI_WORKER_URL }}
+        run: node scripts/smoke-production.mjs
