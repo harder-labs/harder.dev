@@ -3,12 +3,41 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import GlowButton from "@/components/GlowButton.astro";
 import OpenSourceGrid from "@/components/OpenSourceGrid.astro";
 import LiveSignalsWidget from "@/components/islands/LiveSignalsWidget";
+import { SITE_URL } from "@/consts";
 import { getCollection } from "astro:content";
 const workerBaseUrl = import.meta.env.PUBLIC_AI_WORKER_URL || "";
 const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+
+const homeUrl = new URL("/", SITE_URL).href;
+const organizationId = `${homeUrl}#organization`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${homeUrl}#website`,
+      name: "Harder Labs",
+      url: homeUrl,
+      publisher: { "@id": organizationId }
+    },
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: "Harder Labs",
+      url: homeUrl,
+      logo: new URL("/web-app-manifest-512x512.png", homeUrl).href,
+      sameAs: ["https://github.com/harder-labs"]
+    }
+  ]
+};
 ---
 
 <BaseLayout>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify(structuredData).replaceAll("<", "\\u003c")}
+  />
   <section class="home-hero">
     <div class="container hero-grid">
       <div class="hero-copy">
