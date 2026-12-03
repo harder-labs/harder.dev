@@ -8,6 +8,14 @@ permissions:
   contents: read
 
 jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+
   validate:
     name: Site build and type checks
     runs-on: ubuntu-latest
@@ -27,3 +35,5 @@ jobs:
         env:
           PUBLIC_AI_WORKER_URL: ${{ vars.PUBLIC_AI_WORKER_URL }}
         run: npm run build
+      - name: Check internal links in the built site
+        run: python3 scripts/check_internal_links.py dist
