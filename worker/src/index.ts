@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "../../shared/html-entities";
 import { FEED_CONFIG, normalizeFeedUrl } from "../../shared/feed-config";
 
 type Env = {
@@ -212,25 +213,6 @@ async function fetchUpstreamWithConditional(url: string, env: Env): Promise<Cach
   }
 
   throw new Error(`Upstream fetch failed for ${url} (${response.status})`);
-}
-
-function decodeHtmlEntities(input: string): string {
-  return input
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'")
-    .replace(/&#39;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => {
-      const codePoint = Number.parseInt(hex, 16);
-      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : "";
-    })
-    .replace(/&#([0-9]+);/g, (_, dec: string) => {
-      const codePoint = Number.parseInt(dec, 10);
-      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : "";
-    });
 }
 
 function normalizeFeedText(input: string): string {

@@ -1,4 +1,5 @@
 import type { FeedRawItem } from "@/lib/feed-types";
+import { decodeHtmlEntities } from "../../shared/html-entities";
 
 type ProcessedFields = {
   tldr: string;
@@ -237,12 +238,7 @@ JSON ONLY. NO MARKDOWN.`;
   }
 
   private cleanText(value: string): string {
-    return value
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
+    return decodeHtmlEntities(value.replace(/<[^>]*>/g, " "))
       .replace(/\s+/g, " ")
       .trim();
   }
