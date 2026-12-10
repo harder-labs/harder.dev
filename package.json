@@ -19,7 +19,7 @@
     "@astrojs/preact": "^6.1.6",
     "@astrojs/sitemap": "^3.7.7",
     "astro": "^7.4.14",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
